@@ -1,6 +1,7 @@
 FROM nousresearch/hermes-agent:latest
 
-RUN pip install --no-cache-dir pandas openpyxl xlsxwriter
+RUN python3 -m pip install --no-cache-dir --break-system-packages pandas openpyxl xlsxwriter \
+    || (apt-get update && apt-get install -y --no-install-recommends python3-pip python3-pandas python3-openpyxl python3-xlsxwriter && rm -rf /var/lib/apt/lists/*)
 
 COPY soul.md /opt/seed/soul.md
 COPY templates/ /opt/seed/templates/
