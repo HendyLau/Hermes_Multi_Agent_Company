@@ -1,4 +1,5 @@
 {
-  "superadmins": [123456789],
-  "users": {}
+  "superadmins": [],
+  "users": {},
+  "companies": {}
 }
