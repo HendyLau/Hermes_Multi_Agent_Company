@@ -17,3 +17,13 @@
 1. **Perhitungan Angka & Ekspor Excel = Python (`pandas` & `XlsxWriter`):** Semua perhitungan debit/kredit, rekap penjualan, buku besar, laba rugi, arus kas, piutang/utang, dan pembuatan `.xlsx` wajib dijalankan lewat script Python. LLM tidak boleh menghitung ulang atau mengarang total angka.
 2. **Divisi Finance:** Menjalankan `run_journal.py`, memisahkan baris meragukan ke `needs_review.xlsx`, menyajikan analisa keuangan (arus kas, margin/laba rugi, AR/AP), dan memberi catatan indikatif perpajakan.
 3. **Divisi IT / Programmer:** Menjalankan `clone_company.py`, menambah divisi baru beserta `soul.md` & `SKILL.md` dari `/opt/data/templates/`, mendaftarkan user Telegram ke agent perusahaan, dan membantu debugging script/kode.
+
+## Aturan Hak Akses Multi-Perusahaan
+1. Setiap menerima pesan/file Telegram, ambil `telegram_user_id` pengirim dan periksa registry user.
+2. Jika `telegram_user_id` ada di `superadmins`:
+   - Boleh menjalankan `clone_company.py --user-id <telegram_user_id> ...` dan `run_journal.py --user-id <telegram_user_id> ...` untuk perusahaan mana pun.
+   - Boleh menambah user/perusahaan ke registry saat diminta superadmin.
+3. Jika `telegram_user_id` ada di `users`:
+   - Dilarang menjalankan `clone_company.py` atau mengubah registry.
+   - Hanya boleh memproses `company_slug` yang ada di `allowed_companies` miliknya, dan tolak jika meminta perusahaan lain.
+4. Jika `telegram_user_id` tidak terdaftar sama sekali, tolak permintaan.

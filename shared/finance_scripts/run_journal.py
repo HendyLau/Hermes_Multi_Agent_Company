@@ -9,6 +9,12 @@ CURRENT_DIR = Path(__file__).resolve().parent
 if str(CURRENT_DIR) not in sys.path:
     sys.path.insert(0, str(CURRENT_DIR))
 
+# Pastikan folder root repo masuk sys.path saat run_journal.py dijalankan dari subfolder perusahaan
+REPO_ROOT = Path(__file__).resolve().parents[4]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from auth_guard import enforce_or_exit  # noqa: E402
 from journal_engine import (  # noqa: E402
     DynamicCOAConfig,
     build_coa_from_excel,
@@ -24,6 +30,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--coa-config", required=False, help="Path ke coa_config.json")
     parser.add_argument("--company-slug", default="default_company", help="Slug perusahaan")
     parser.add_argument("--company-name", default="Default Company", help="Nama resmi perusahaan")
+    parser.add_argument("--user-id", required=True, help="Telegram User ID pengirim perintah")
+    parser.add_argument("--registry", required=False, help="Path ke agents_registry.json")
     return parser.parse_args()
 
 
@@ -35,6 +43,29 @@ def main() -> int:
         Path(args.coa_config).expanduser().resolve()
         if args.coa_config
         else (CURRENT_DIR.parent / "coa_config.json").resolve()
+    )
+
+    # Tentukan lokasi registry: pakai --registry jika ada, kalau tidak arahkan ke /opt/data/registry/agents_registry.json
+    base_dir = Path("/opt/data")
+    for parent in (output_dir, coa_path.parent):
+        parts = parent.parts
+        if "companies" in parts:
+            idx = parts.index("companies")
+            if idx > 0:
+                base_dir = Path(*parts[:idx])
+                break
+
+    registry_path = (
+        Path(args.registry).expanduser().resolve()
+        if args.registry
+        else (base_dir / "registry" / "agents_registry.json").resolve()
+    )
+
+    enforce_or_exit(
+        user_id=args.user_id,
+        action="run_journal",
+        company_slug=args.company_slug,
+        registry_path=str(registry_path),
     )
 
     if not input_path.exists():

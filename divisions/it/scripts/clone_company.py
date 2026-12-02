@@ -7,6 +7,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from auth_guard import enforce_or_exit
+
 BASE_DIR_DEFAULT = Path("/opt/data")
 
 
@@ -209,13 +211,24 @@ def main() -> int:
     parser.add_argument("--location", default="Indonesia", help="Lokasi usaha")
     parser.add_argument("--coa-excel", required=False, help="Path file Excel COA jika disertakan")
     parser.add_argument("--allowed-users", default="", help="Daftar User ID Telegram dipisah koma")
+    parser.add_argument("--user-id", required=True, help="Telegram User ID pengirim perintah")
+    parser.add_argument("--registry", default=None, help="Path custom ke agents_registry.json")
     args = parser.parse_args()
+
+    resolved_base_dir = Path(args.base_dir).expanduser().resolve()
+    resolved_registry = args.registry or str(resolved_base_dir / "registry" / "agents_registry.json")
+
+    enforce_or_exit(
+        user_id=args.user_id,
+        action="clone_company",
+        registry_path=resolved_registry,
+    )
 
     coa_excel_path = Path(args.coa_excel).expanduser().resolve() if args.coa_excel else None
     users = [u.strip() for u in args.allowed_users.split(",") if u.strip()]
 
     result = clone_company(
-        base_dir=Path(args.base_dir).expanduser().resolve(),
+        base_dir=resolved_base_dir,
         source_slug=args.source_slug,
         new_slug=args.new_slug,
         new_name=args.new_name,
