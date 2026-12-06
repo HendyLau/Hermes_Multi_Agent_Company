@@ -34,4 +34,23 @@ EOF
   fi
 fi
 
+# --- TAMBAHAN BARU: auth_guard.py & agents_registry.json ---
+# 1. Salin auth_guard.py ke folder skrip agar import dari run_journal.py dan clone_company.py berhasil
+if [ -f /opt/seed/auth_guard.py ]; then
+  cp -f /opt/seed/auth_guard.py "$DATA_DIR/shared/finance_scripts/auth_guard.py"
+  cp -f /opt/seed/auth_guard.py "$DATA_DIR/divisions/it/scripts/auth_guard.py"
+fi
+
+# 2. Buat agents_registry.json jika belum ada di folder registry
+if [ ! -f "$DATA_DIR/registry/agents_registry.json" ]; then
+  if [ -f /opt/seed/agents_registry.json ] && [ -s /opt/seed/agents_registry.json ]; then
+    cp /opt/seed/agents_registry.json "$DATA_DIR/registry/agents_registry.json"
+  else
+    printf '{"superadmins": [], "users": [], "agents": []}\n' > "$DATA_DIR/registry/agents_registry.json"
+  fi
+fi
+
+export PYTHONPATH="$DATA_DIR/shared/finance_scripts:$DATA_DIR/divisions/it/scripts:${PYTHONPATH:-}"
+# --- AKHIR TAMBAHAN BARU ---
+
 exec hermes gateway
