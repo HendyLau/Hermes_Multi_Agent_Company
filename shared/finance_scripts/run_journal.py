@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -9,10 +10,12 @@ CURRENT_DIR = Path(__file__).resolve().parent
 if str(CURRENT_DIR) not in sys.path:
     sys.path.insert(0, str(CURRENT_DIR))
 
-# Pastikan folder root repo masuk sys.path saat run_journal.py dijalankan dari subfolder perusahaan
-REPO_ROOT = Path(__file__).resolve().parents[4]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+# Pastikan folder root repo masuk sys.path saat run_journal.py dijalankan dari subfolder perusahaan.
+# Jaga-jaga jika file ini berada di path yang lebih dangkal (mis. root repo saat development):
+# JANGAN pakai Path.parents[4] langsung karena akan IndexError.
+for candidate in (Path(__file__).resolve().parent, *Path(__file__).resolve().parents):
+    if str(candidate) not in sys.path:
+        sys.path.insert(0, str(candidate))
 
 from auth_guard import enforce_or_exit  # noqa: E402
 from journal_engine import (  # noqa: E402
@@ -42,11 +45,13 @@ def main() -> int:
     coa_path = (
         Path(args.coa_config).expanduser().resolve()
         if args.coa_config
-        else (CURRENT_DIR.parent / "coa_config.json").resolve()
+        else (output_dir.parent / "coa_config.json").resolve()
     )
 
-    # Tentukan lokasi registry: pakai --registry jika ada, kalau tidak arahkan ke /opt/data/registry/agents_registry.json
-    base_dir = Path("/opt/data")
+    # Lokasi registry: pakai --registry jika ada. Kalau tidak, utamakan HERMES_HOME
+    # (sama dengan auth_guard.get_registry_path), lalu cari root data dari path
+    # companies/<slug>/... , terakhir fallback /opt/data/registry/agents_registry.json.
+    base_dir = Path(os.environ.get("HERMES_HOME", "/opt/data"))
     for parent in (output_dir, coa_path.parent):
         parts = parent.parts
         if "companies" in parts:

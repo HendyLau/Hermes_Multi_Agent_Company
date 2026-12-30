@@ -20,19 +20,26 @@ def load_registry(registry_path: str | None = None) -> dict:
     path = get_registry_path(registry_path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    # Auto-seed dari template repo jika file registry belum ada
-    if not path.exists():
+    # Auto-seed dari template repo jika file registry belum ada ATAU kosong
+    if not path.exists() or path.stat().st_size == 0:
         if REPO_REGISTRY_TEMPLATE.exists():
             shutil.copy2(REPO_REGISTRY_TEMPLATE, path)
         else:
-            default_data = {"superadmins": [], "users": {}}
-            path.write_text(json.dumps(default_data, indent=2), encoding="utf-8")
+            default_data = {"superadmins": [], "users": {}, "companies": {}}
+            path.write_text(json.dumps(default_data, indent=2) + "\n", encoding="utf-8")
 
-    with path.open("r", encoding="utf-8") as f:
-        data = json.load(f)
+    try:
+        with path.open("r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, OSError):
+        data = {}
 
-    data.setdefault("superadmins", [])
-    data.setdefault("users", {})
+    if not isinstance(data, dict):
+        data = {}
+    if not isinstance(data.get("superadmins"), list):
+        data["superadmins"] = []
+    if not isinstance(data.get("users"), dict):
+        data["users"] = {}
     return data
 
 
@@ -53,12 +60,19 @@ def authorize_action(
     uid_str = str(uid_int)
     registry = load_registry(registry_path)
 
-    superadmins = [int(x) for x in registry.get("superadmins", [])]
+    # ID Telegram bisa tersimpan sebagai int atau str (JSON), jadi normalisasi ke int dulu.
+    superadmins: list[int] = []
+    for x in registry.get("superadmins", []):
+        try:
+            superadmins.append(int(str(x).strip()))
+        except (ValueError, TypeError):
+            continue
     if uid_int in superadmins:
         return True, f"Diizinkan sebagai superadmin ({action})."
 
-    user_entry = registry.get("users", {}).get(uid_str)
-    if not user_entry:
+    users = registry.get("users", {})
+    user_entry = users.get(uid_str) or users.get(uid_int)
+    if not isinstance(user_entry, dict):
         return False, f"Akses ditolak: Telegram ID {uid_str} belum terdaftar."
 
     if action == "clone_company":

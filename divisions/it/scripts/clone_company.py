@@ -51,12 +51,25 @@ def _register_agent(
     if registry_path.exists():
         try:
             data = json.loads(registry_path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict):
+                data = {}
         except Exception:
-            data = {"agents": []}
+            data = {}
     else:
-        data = {"agents": []}
+        data = {}
 
-    agents_list: list[dict[str, object]] = data.get("agents", [])
+    # Normalisasi schema: auth_guard.py membaca superadmins (list) dan users (dict).
+    # Jangan pernah menghilangkan key yang sudah ada saat menulis ulang file.
+    if not isinstance(data.get("superadmins"), list):
+        data["superadmins"] = []
+    if not isinstance(data.get("users"), dict):
+        data["users"] = {}
+    if not isinstance(data.get("companies"), dict):
+        data["companies"] = {}
+    if not isinstance(data.get("agents"), list):
+        data["agents"] = []
+
+    agents_list: list[dict[str, object]] = data["agents"]
     agent_slug = slugify(agent_name)
     entry: dict[str, object] = {
         "agent_name": agent_name,
@@ -77,7 +90,10 @@ def _register_agent(
         agents_list.append(entry)
 
     data["agents"] = agents_list
-    registry_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    data.setdefault("superadmins", [])
+    data.setdefault("users", {})
+    data.setdefault("companies", {})
+    registry_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return entry
 
 
